@@ -1,6 +1,6 @@
 {
     "name": "serverbrowserplus",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Enhanced server browser functionality by mortsource",
     "type": "module",
     "main": "./frontend/index.tsx",

@@ -39,9 +39,17 @@ export function isSteamOverlay(doc: Document): boolean {
 }
 
 export function getActiveTabId(doc: Document): string | null {
-    const buttons = Array.from(doc.querySelectorAll('.SwitchTabButton'));
-    const index = buttons.findIndex((b) => b.classList.contains('Selected'));
-    return index >= 0 ? (TAB_ORDER[index] ?? null) : null;
+    const parents = new Set(Array.from(doc.querySelectorAll('button.DialogButton')).map((b) => b.parentElement));
+    for (const parent of parents) {
+        const found = Array.from(parent?.children ?? []).filter((c) => c.matches('button.DialogButton'));
+        if (found.length < TAB_ORDER.length) continue;
+        const buttons = found.slice(0, TAB_ORDER.length);
+        const counts = new Map<string, number>();
+        for (const b of buttons) for (const c of Array.from(b.classList)) counts.set(c, (counts.get(c) ?? 0) + 1);
+        const index = buttons.findIndex((b) => Array.from(b.classList).some((c) => counts.get(c) === 1));
+        return index >= 0 ? TAB_ORDER[index] : null;
+    }
+    return null;
 }
 
 export const fixedAppIdOf = (tabState: any): number => Number(tabState?.m_owner?.GetFixedAppID?.() ?? 0);

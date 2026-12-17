@@ -149,7 +149,7 @@ function hideNativeControls(nativeDropdown: HTMLElement): void {
 
     const targets = native.length ? native : Array.from(row.children)
         .filter((c): c is HTMLElement => c.tagName === 'BUTTON')
-        .filter((c) => c !== nativeDropdown && !isOurs(c) && !c.classList.contains('SwitchTabButton'))
+        .filter((c) => c !== nativeDropdown && !isOurs(c))
         .slice(-1);
 
     targets.forEach((btn) => { btn.style.display = 'none'; });

@@ -3,7 +3,7 @@
     "name": "serverbrowserplus",
     "common_name": "ServerBrowserPlus",
     "description": "Enhanced functionality for native Steam server browser by mortsource",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "useBackend": false,
     "frontend": "frontend"
 }
