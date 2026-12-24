@@ -2,7 +2,7 @@ import React from 'react';
 import { definePlugin, Millennium, IconsModule, GameServer } from '@steambrew/client';
 import { logToConsole, initGeoDatabase, updatePluginData } from './shared';
 import { resetCounters, refreshCaches, processServer, requestCompleted } from './heuristics';
-import { browserState, isServerBrowserDocument, isSteamOverlay } from './ui/ui_shared';
+import { browserState, isServerBrowserDocument, isServerBrowserTitle, isSteamOverlay } from './ui/ui_shared';
 import { startAlertPoller, isAlertRequest, hookToastWindow } from './ui/alert';
 import { setupCounter, VerifiedFilter, ViewModeToggle, NativeContextMenu } from './ui/elements'
 import { SettingsModal } from './ui/settings';
@@ -60,7 +60,7 @@ function windowCreated(context: any): void {
         whenDocumentResolved(context, hookToastWindow);
         return;
     }
-    const titled = title.includes('Game Servers');
+    const titled = isServerBrowserTitle(title);
     if (!titled && title !== '') return;
     logToConsole('SYSTEM', titled ? 'Found Game Servers window' : 'Found untitled window, checking for overlay server browser');
 
@@ -69,6 +69,7 @@ function windowCreated(context: any): void {
     });
 }
 
+const PLUGIN_DATA_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let pluginDataInitialized = false;
 
 function tryInjectWhenReady(doc: Document, titled: boolean): void {
@@ -79,6 +80,7 @@ function tryInjectWhenReady(doc: Document, titled: boolean): void {
             if (!pluginDataInitialized) {
                 pluginDataInitialized = true;
                 updatePluginData();
+                setInterval(updatePluginData, PLUGIN_DATA_UPDATE_INTERVAL_MS);
             }
 
             setupCounter(doc);

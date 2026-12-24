@@ -1,3 +1,19 @@
+import { classMapList } from '@steambrew/client';
+
+const nativeSelectors = new Map<string, string>();
+
+export function nativeSelector(name: string, marker = 'FilterOptionsCheckboxesCtr'): string {
+    const key = `${marker}/${name}`;
+    const cached = nativeSelectors.get(key);
+    if (cached) return cached;
+
+    const maps = (classMapList as Record<string, string>[]).filter((m) => m?.[marker] && m[name]);
+    const classes = new Set([name, ...maps.map((m) => m[name])]);
+    const selector = `:is(${[...classes].map((c) => `.${CSS.escape(c)}`).join(', ')})`;
+    if (maps.length) nativeSelectors.set(key, selector);
+    return selector;
+}
+
 const readyCallbacks = new WeakMap<Document, Set<() => void>>();
 const readyObservers = new WeakMap<Document, MutationObserver>();
 const TAB_ORDER = ['internet', 'favorites', 'history', 'lan', 'friends'];
@@ -27,11 +43,15 @@ export const browserState = {
 };
 
 export function findDialogRoot(doc: Document): HTMLElement | null {
-    return doc.querySelector('.DialogContent') ?? doc.querySelector('.ServerBrowserDialog');
+    return doc.querySelector('.DialogContent') ?? doc.querySelector(nativeSelector('ServerBrowserDialog'));
+}
+
+export function isServerBrowserTitle(title: string): boolean {
+    return title.includes((window as any).LocalizationManager?.LocalizeString?.('#Menu_Servers') || 'Game Servers');
 }
 
 export function isServerBrowserDocument(doc: Document): boolean {
-    return (doc.title ?? '').includes('Game Servers') || !!doc.querySelector('.ServerBrowserDialog');
+    return isServerBrowserTitle(doc.title ?? '') || !!doc.querySelector(nativeSelector('ServerBrowserDialog'));
 }
 
 export function isSteamOverlay(doc: Document): boolean {

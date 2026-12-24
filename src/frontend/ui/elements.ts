@@ -1,6 +1,6 @@
 import { findModuleExport, constSysfsExpr } from '@steambrew/client';
 import { logToConsole, isRemoteVerified, VERIFIED_NAME_MARKER, newVersionAvailable, blockLocally, splitToSubnet24 } from '../shared';
-import { browserState, findDialogRoot, onDocumentReady, trackTabState, tabStatesFor, fixedAppIdOf, debounce, rafThrottle, injectStyle, getNativeServer } from './ui_shared';
+import { browserState, findDialogRoot, onDocumentReady, trackTabState, tabStatesFor, fixedAppIdOf, debounce, rafThrottle, injectStyle, getNativeServer, nativeSelector } from './ui_shared';
 import { openAlertModal, getAlert } from './alert';
 import { refreshEnhancedView, claimEnhancedView, getEnhancedViewDoc } from './enhanced/core';
 
@@ -73,7 +73,6 @@ export function updateCounter(stats: any): void {
 
 
 // #region VERIFIED SERVERS
-const ROW_SELECTOR = 'div[role="row"].ServerRow';
 const VERIFIED_COLOR = '#a78bfa';
 const ICON_CIRCLE_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="${VERIFIED_COLOR}"><path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm3.78-9.72a.751.751 0 0 0-.018-1.042.751.751 0 0 0-1.042-.018L6.75 9.19 5.28 7.72a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042l2 2a.75.75 0 0 0 1.06 0Z"></path></svg>`;
 const ICON_DIALOG_CHECK = `<svg xmlns="http://www.w3.org/2000/svg" class="SVGIcon_Button SVGIcon_DialogCheck" x="0px" y="0px" width="256px" height="256px" viewBox="0 0 256 256" fill="${VERIFIED_COLOR}"><defs><linearGradient id="svgid_sbplus_1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${VERIFIED_COLOR}"></stop><stop offset="100%" stop-color="${VERIFIED_COLOR}"></stop></linearGradient><filter id="svgid_sbplus_2" x="0" y="0" width="200%" height="200%"><feOffset result="offOut" in="SourceAlpha" dx="20" dy="20"></feOffset><feGaussianBlur result="blurOut" in="offOut" stdDeviation="10"></feGaussianBlur><feBlend in="SourceGraphic" in2="blurOut" mode="normal"></feBlend></filter></defs><path fill="none" stroke="url(#svgid_sbplus_1)" stroke-width="24" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="10" d="M206.5,45.25L95,210.75l-45.5-63" stroke-dasharray="365.19 365.19" stroke-dashoffset="0.00"></path><path fill="none" opacity=".2" filter="url(#svgid_sbplus_2)" stroke="url(#svgid_sbplus_1)" stroke-width="24" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="10" d="M206.5,45.25L95,210.75l-45.5-63" stroke-dasharray="365.19 365.19" stroke-dashoffset="0.00"></path></svg>`;
@@ -132,10 +131,11 @@ function refreshVerifiedState(doc: Document): void {
 function filterButton(doc: Document): void {
     const tryInsert = () => {
         if (doc.getElementById('sbplus-verified-toggle')) return;
-        const checkboxColumn = doc.querySelector('.FilterOptionsCheckboxesCtr') as HTMLElement | null;
+        const checkboxColumn = doc.querySelector(nativeSelector('FilterOptionsCheckboxesCtr')) as HTMLElement | null;
         if (!checkboxColumn) return;
 
-        injectStyle(doc, 'sbplus-filter-height-style', `.FilterOptionsCtr:not(.Collapsed) { height: 170px !important; }`);
+        const expandedButton = `${nativeSelector('ToggleShowFilterDetailsButton')}${nativeSelector('Selected')}`;
+        injectStyle(doc, 'sbplus-filter-height-style', `${nativeSelector('FilterOptionsCtr')}:has(+ * > ${expandedButton}) { height: 170px !important; }`);
 
         const container = doc.createElement('div');
         container.id = 'sbplus-verified-toggle';
@@ -178,7 +178,7 @@ function filterButton(doc: Document): void {
 }
 
 function updateFilterSummary(doc: Document): void {
-    const el = doc.querySelector('.CurrentFiltersSummaryText') as HTMLElement | null;
+    const el = doc.querySelector(nativeSelector('CurrentFiltersSummaryText')) as HTMLElement | null;
     if (!el) return;
     const base = (el.textContent ?? '').replace(/(; )?is verified$/, '');
     el.textContent = browserState.verifiedOnly ? `${base}${base ? '; ' : ''}is verified` : base;
@@ -190,9 +190,12 @@ function rowHighlight(doc: Document): void {
     if (highlightedDocs.has(doc)) return;
     highlightedDocs.add(doc);
 
+    const rowSelector = `div[role="row"]${nativeSelector('ServerRow')}`;
+    const nameSelector = nativeSelector('ServerNameColumn');
+
     injectStyle(doc, 'sbplus-row-style', `
-        ${ROW_SELECTOR}.sbplus-verified-row { border-left:3px solid ${VERIFIED_COLOR} !important; }
-        ${ROW_SELECTOR}.sbplus-verified-row:not([data-is-selected="true"]) { background: ${VERIFIED_COLOR}14 !important; }
+        ${rowSelector}.sbplus-verified-row { border-left:3px solid ${VERIFIED_COLOR} !important; }
+        ${rowSelector}.sbplus-verified-row:not([data-is-selected="true"]) { background: ${VERIFIED_COLOR}14 !important; }
         .sbplus-star { color:${VERIFIED_COLOR} !important; margin-right:5px !important; flex-shrink:0 !important; vertical-align:middle !important; display:inline-flex !important; align-items:center !important; }
     `);
 
@@ -200,7 +203,7 @@ function rowHighlight(doc: Document): void {
     let selectedRow: Element | null = null;
 
     const updateRowHighlight = (row: Element) => {
-        const cell = row.querySelector('.ServerNameColumn') as HTMLElement | null;
+        const cell = row.querySelector(nameSelector) as HTMLElement | null;
         if (!cell) return;
 
         const isVerified = (cell.textContent ?? '').includes(VERIFIED_NAME_MARKER);
@@ -221,11 +224,11 @@ function rowHighlight(doc: Document): void {
     };
 
     const scheduleTag = rafThrottle(popupWin, () => {
-        doc.querySelectorAll(ROW_SELECTOR).forEach(updateRowHighlight);
+        doc.querySelectorAll(rowSelector).forEach(updateRowHighlight);
     });
 
     const handleClick = (e: MouseEvent) => {
-        const clickedRow = (e.target as HTMLElement)?.closest(ROW_SELECTOR) as HTMLElement | null;
+        const clickedRow = (e.target as HTMLElement)?.closest(rowSelector) as HTMLElement | null;
         const wasSelected = selectedRow;
         selectedRow = clickedRow;
 
@@ -296,10 +299,7 @@ function applyViewMode(doc: Document, dialogRoot: HTMLElement, mode: ViewMode, p
 }
 
 function locateNativeButton(doc: Document): HTMLElement | null {
-    const byText = Array.from(doc.querySelectorAll('button')).find(
-        (b) => b.textContent?.trim() === 'Change Filters'
-    ) as HTMLElement | undefined;
-    return byText ?? (doc.querySelector('.ToggleShowFilterDetailsButton') as HTMLElement | null);
+    return doc.querySelector<HTMLElement>(`${nativeSelector('ToggleShowFilterDetailsButton')}:not(.sbplus-viewtoggle-btn)`);
 }
 
 const VIEW_TOGGLE_CSS = `
@@ -365,9 +365,10 @@ export function ViewModeToggle(doc: Document): void {
 
 // #region NATIVE CONTEXT MENU INJECTION
 const ADDR_RE = /(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})/;
+const menuSelector = (name: string): string => nativeSelector(name, 'ContextMenuPosition');
 
 function extractAddress(menu: HTMLElement): { ip: string; port: number } | null {
-    for (const item of Array.from(menu.querySelectorAll<HTMLElement>('.contextMenuItem'))) {
+    for (const item of Array.from(menu.querySelectorAll<HTMLElement>(menuSelector('contextMenuItem')))) {
         const match = item.textContent?.match(ADDR_RE);
         if (match) return { ip: match[1], port: Number(match[2]) };
     }
@@ -390,8 +391,8 @@ function dismissNativeMenu(doc: Document, menu: HTMLElement): void {
 
 function injectMenuItems(doc: Document, menu: HTMLElement, address: { ip: string; port: number }): void {
     const { ip, port } = address;
-    const contents = menu.querySelector<HTMLElement>('.contextMenuContents');
-    const items = contents?.querySelectorAll<HTMLElement>('.contextMenuItem');
+    const contents = menu.querySelector<HTMLElement>(menuSelector('contextMenuContents'));
+    const items = contents?.querySelectorAll<HTMLElement>(menuSelector('contextMenuItem'));
     if (!contents || !items?.length) return;
 
     const reference = items[items.length - 1];
@@ -422,7 +423,7 @@ export function NativeContextMenu(doc: Document): void {
             mutation.addedNodes.forEach((node) => {
                 if (node.nodeType !== 1) return;
                 const el = node as HTMLElement;
-                if (!el.classList?.contains('contextMenu') || !el.classList.contains('ContextMenuPosition')) return;
+                if (!el.matches(`${menuSelector('contextMenu')}${menuSelector('ContextMenuPosition')}`)) return;
 
                 const address = extractAddress(el);
                 if (address && !el.textContent?.includes('Block IP (')) injectMenuItems(doc, el, address);

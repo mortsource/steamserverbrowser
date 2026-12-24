@@ -1,6 +1,6 @@
 import { constSysfsExpr } from '@steambrew/client';
 import { logToConsole, startFavoritesTracking, isFavorite } from '../shared';
-import { escapeHtml, injectStyle, steamClient, connectToServer, mapThumbUrl, serverKey } from './ui_shared';
+import { escapeHtml, injectStyle, nativeSelector, steamClient, connectToServer, mapThumbUrl, serverKey } from './ui_shared';
 
 interface ServerAlert {
     key: string;
@@ -158,8 +158,11 @@ function sendToastNotification(target: ToastTarget, body: string): void {
     }
 }
 
+const toastSelector = (name: string): string => nativeSelector(name, 'DesktopToastTemplate');
+const toastPopupSelector = (name: string): string => nativeSelector(name, 'DesktopToastPopup');
+
 function applyToastBackground(toast: HTMLElement, target: ToastTarget): void {
-    const popup = toast.closest<HTMLElement>('.DesktopToastPopup');
+    const popup = toast.closest<HTMLElement>(toastPopupSelector('DesktopToastPopup'));
     if (!popup || !target.map) return;
     const url = new URL(mapThumbUrl(target), window.location.href).href;
     if (popup.dataset.sbplusBg === url) return;
@@ -168,7 +171,7 @@ function applyToastBackground(toast: HTMLElement, target: ToastTarget): void {
     const probe = new Image();
     probe.onload = () => {
         if (popup.dataset.sbplusBg !== url) return;
-        popup.querySelector<HTMLElement>('.DesktopToastBackground')?.style.setProperty('display', 'none');
+        popup.querySelector<HTMLElement>(toastPopupSelector('DesktopToastBackground'))?.style.setProperty('display', 'none');
         popup.style.backgroundImage = `linear-gradient(90deg, rgba(20,22,28,0.92) 0%, rgba(20,22,28,0.55) 100%), url('${url}')`;
         popup.style.backgroundSize = 'cover';
         popup.style.backgroundPosition = 'center';
@@ -178,9 +181,9 @@ function applyToastBackground(toast: HTMLElement, target: ToastTarget): void {
 
 export function hookToastWindow(doc: Document): void {
     const apply = () => {
-        doc.querySelectorAll<HTMLElement>('.DesktopToastTemplate').forEach((toast) => {
-            const bodyEl = toast.querySelector<HTMLElement>('.GroupMessageBody');
-            const nameEl = toast.querySelector<HTMLElement>('.GroupMessageUserName');
+        doc.querySelectorAll<HTMLElement>(toastSelector('DesktopToastTemplate')).forEach((toast) => {
+            const bodyEl = toast.querySelector<HTMLElement>(toastSelector('GroupMessageBody'));
+            const nameEl = toast.querySelector<HTMLElement>(toastSelector('GroupMessageUserName'));
             if (!bodyEl || !nameEl) return;
             let match = toastEntries.get(toast);
             if (!match) {
@@ -202,7 +205,7 @@ export function hookToastWindow(doc: Document): void {
             const { target } = match;
             if (nameEl.textContent !== target.name) nameEl.textContent = target.name;
             applyToastBackground(toast, target);
-            const logo = toast.querySelector<HTMLElement>('.StandardLogoDimensions');
+            const logo = toast.querySelector<HTMLElement>(toastSelector('StandardLogoDimensions'));
             if (logo && logo.style.display !== 'none') logo.style.display = 'none';
         });
     };
